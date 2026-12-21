@@ -1,0 +1,11 @@
+[package]
+name = "amneziawg-gui"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+async-channel = "2.5"
+gtk4 = { version = "0.11", features = ["v4_10"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+ksni = { version = "0.3.9", default-features = false, features = ["async-io", "blocking"] }
+notify-rust = "4.19"
