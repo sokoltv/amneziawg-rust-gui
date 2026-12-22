@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=0.1.1
+Type=Application
+Name=AmneziaWG GUI
+Comment=GTK4 GUI client for AmneziaWG on Linux
+Exec=amneziawg-gui
+Icon=amneziawg-gui
+Terminal=false
+Categories=Network;VPN;
+StartupWMClass=org.amneziawg.gui

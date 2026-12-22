@@ -1,7 +1,8 @@
 use std::cell::{Cell, RefCell};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use std::path::PathBuf;
 use std::process::Command;
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -11,6 +12,10 @@ use gtk::{gio, glib};
 use gtk4 as gtk;
 use ksni::blocking::TrayMethods;
 use notify_rust::{Notification, Timeout};
+
+const GITHUB_URL: &str = "https://github.com/sokoltv/amneziawg-rust-gui";
+// Путь относительно src/main.rs. Если переименуете папку/файл, обновите строку ниже:
+const APP_ICON_BYTES: &[u8] = include_bytes!("assets/ameziawg-gui.png");
 
 #[derive(Clone, Copy, Debug)]
 enum TrayCommand {
@@ -34,7 +39,7 @@ impl ksni::Tray for AmneziaTray {
 
     fn icon_name(&self) -> String {
         if self.icons.is_empty() {
-            "network-vpn".into()
+            "amneziawg-gui".into()
         } else {
             String::new()
         }
@@ -101,43 +106,16 @@ struct AppState {
 
 fn home_dir() -> PathBuf {
     std::env::var_os("HOME")
-    .map(PathBuf::from)
-    .unwrap_or_else(|| PathBuf::from("/tmp"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/tmp"))
 }
 
 fn get_config_dir() -> PathBuf {
     home_dir().join(".config").join("amneziawg-gui")
 }
 
-fn find_icon_path() -> Option<PathBuf> {
-    if let Ok(exe) = std::env::current_exe()
-        && let Some(dir) = exe.parent()
-        {
-            let local = dir.join("icon.png");
-            if local.exists() {
-                return Some(local);
-            }
-        }
-
-        let cwd_icon = PathBuf::from("icon.png");
-    if cwd_icon.exists() {
-        return Some(cwd_icon);
-    }
-
-    let system_icon = home_dir()
-    .join(".local")
-    .join("share")
-    .join("icons")
-    .join("amneziawg-gui.png");
-    if system_icon.exists() {
-        return Some(system_icon);
-    }
-
-    None
-}
-
-fn load_tray_icon(path: &Path) -> Option<ksni::Icon> {
-    let img = image::open(path).ok()?.to_rgba8();
+fn load_embedded_tray_icon() -> Option<ksni::Icon> {
+    let img = image::load_from_memory(APP_ICON_BYTES).ok()?.to_rgba8();
     let (width, height) = img.dimensions();
     let rgba = img.into_raw();
     // StatusNotifierItem ожидает ARGB32 в network byte order (big-endian)
@@ -147,15 +125,15 @@ fn load_tray_icon(path: &Path) -> Option<ksni::Icon> {
     }
     Some(ksni::Icon {
         width: width as i32,
-         height: height as i32,
-         data: argb,
+        height: height as i32,
+        data: argb,
     })
 }
 
 async fn run_blocking<F, R>(f: F) -> Option<R>
 where
-F: FnOnce() -> R + Send + 'static,
-R: Send + 'static,
+    F: FnOnce() -> R + Send + 'static,
+    R: Send + 'static,
 {
     let (tx, rx) = async_channel::bounded(1);
     std::thread::spawn(move || {
@@ -166,10 +144,10 @@ R: Send + 'static,
 
 fn show_warning(parent: &impl IsA<gtk::Window>, title: &str, message: &str) {
     let alert = gtk::AlertDialog::builder()
-    .message(title)
-    .detail(message)
-    .modal(true)
-    .build();
+        .message(title)
+        .detail(message)
+        .modal(true)
+        .build();
     alert.show(Some(parent));
 }
 
@@ -193,16 +171,16 @@ fn add_form_row(grid: &gtk::Grid, row: i32, label_text: &str, widget: &impl IsA<
 
 fn row_tunnel_name(row: &gtk::ListBoxRow) -> Option<String> {
     row.child()
-    .and_downcast::<gtk::Label>()
-    .map(|l| l.text().to_string())
+        .and_downcast::<gtk::Label>()
+        .map(|l| l.text().to_string())
 }
 
 fn is_active(interface_name: &str) -> bool {
     Command::new("ip")
-    .args(["link", "show", "dev", interface_name])
-    .output()
-    .map(|out| out.status.success())
-    .unwrap_or(false)
+        .args(["link", "show", "dev", interface_name])
+        .output()
+        .map(|out| out.status.success())
+        .unwrap_or(false)
 }
 
 fn format_bytes(size: u64) -> String {
@@ -221,9 +199,9 @@ fn format_handshake(timestamp: u64) -> String {
         return "No handshake yet".to_string();
     }
     let now = SystemTime::now()
-    .duration_since(UNIX_EPOCH)
-    .map(|d| d.as_secs())
-    .unwrap_or(0);
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
     let diff = now.saturating_sub(timestamp);
     if diff < 60 {
         format!("{diff} seconds ago")
@@ -300,12 +278,12 @@ fn refresh_tunnels(state: &AppState) {
     };
 
     let mut names: Vec<String> = entries
-    .filter_map(Result::ok)
-    .filter_map(|entry| {
-        let fname = entry.file_name().to_string_lossy().into_owned();
-        fname.strip_suffix(".conf").map(str::to_string)
-    })
-    .collect();
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let fname = entry.file_name().to_string_lossy().into_owned();
+            fname.strip_suffix(".conf").map(str::to_string)
+        })
+        .collect();
 
     names.sort();
 
@@ -329,11 +307,11 @@ fn select_tunnel_by_name(state: &AppState, target: &str) {
         let next = widget.next_sibling();
         if let Ok(row) = widget.downcast::<gtk::ListBoxRow>()
             && row_tunnel_name(&row).as_deref() == Some(target)
-            {
-                state.tunnel_list.select_row(Some(&row));
-                break;
-            }
-            child = next;
+        {
+            state.tunnel_list.select_row(Some(&row));
+            break;
+        }
+        child = next;
     }
 }
 
@@ -351,15 +329,14 @@ fn on_tunnel_selected(state: &AppState, row: Option<&gtk::ListBoxRow>) {
 
     *state.current_conf.borrow_mut() = Some(name.clone());
     state
-    .interface_group
-    .set_label(Some(&format!("Interface: {name}")));
+        .interface_group
+        .set_label(Some(&format!("Interface: {name}")));
 
     let not_busy = !state.is_busy.get();
     state.edit_btn.set_sensitive(not_busy);
     state.del_btn.set_sensitive(not_busy);
     state.btn_toggle.set_sensitive(not_busy);
 
-    // Сброс динамических полей перед чтением
     state.lbl_pubkey.set_text("-");
     state.lbl_listen_port.set_text("-");
     state.lbl_latest_handshake.set_text("-");
@@ -370,8 +347,8 @@ fn on_tunnel_selected(state: &AppState, row: Option<&gtk::ListBoxRow>) {
 
     if is_active(&name) {
         state
-        .lbl_status
-        .set_markup("<span foreground=\"green\">Active</span>");
+            .lbl_status
+            .set_markup("<span foreground=\"green\">Active</span>");
         state.btn_toggle.set_label("Deactivate");
         state.btn_update_stats.set_sensitive(not_busy);
     } else {
@@ -406,9 +383,9 @@ fn import_config(state: Rc<AppState>) {
     filters.append(&filter);
 
     let dialog = gtk::FileDialog::builder()
-    .title("Import Config")
-    .modal(true)
-    .build();
+        .title("Import Config")
+        .modal(true)
+        .build();
     dialog.set_filters(Some(&filters));
     dialog.set_default_filter(Some(&filter));
 
@@ -432,8 +409,8 @@ fn import_config(state: Rc<AppState>) {
                     Ok(()) => {
                         refresh_tunnels(&state);
                         let tunnel_name = file_name_str
-                        .strip_suffix(".conf")
-                        .unwrap_or(&file_name_str);
+                            .strip_suffix(".conf")
+                            .unwrap_or(&file_name_str);
                         select_tunnel_by_name(&state, tunnel_name);
                     }
                     Err(e) => {
@@ -448,13 +425,13 @@ fn import_config(state: Rc<AppState>) {
             Err(e) => {
                 if !e.matches(gtk::DialogError::Dismissed)
                     && !e.matches(gtk::DialogError::Cancelled)
-                    {
-                        show_warning(
-                            &state.window,
-                            "Error",
-                            &format!("Failed to open file dialog:\n{e}"),
-                        );
-                    }
+                {
+                    show_warning(
+                        &state.window,
+                        "Error",
+                        &format!("Failed to open file dialog:\n{e}"),
+                    );
+                }
             }
         }
     });
@@ -467,12 +444,12 @@ fn open_edit_dialog(state: Rc<AppState>) {
     let conf_path = state.config_dir.join(format!("{name}.conf"));
 
     let dialog = gtk::Window::builder()
-    .title(format!("Edit tunnel: {name}"))
-    .default_width(500)
-    .default_height(400)
-    .modal(true)
-    .transient_for(&state.window)
-    .build();
+        .title(format!("Edit tunnel: {name}"))
+        .default_width(500)
+        .default_height(400)
+        .modal(true)
+        .transient_for(&state.window)
+        .build();
 
     let vbox = gtk::Box::new(gtk::Orientation::Vertical, 8);
     vbox.set_margin_top(10);
@@ -549,6 +526,58 @@ fn open_edit_dialog(state: Rc<AppState>) {
     dialog.present();
 }
 
+fn open_about_dialog(parent: &gtk::ApplicationWindow) {
+    let dialog = gtk::Window::builder()
+        .title("About AmneziaWG GUI")
+        .default_width(360)
+        .resizable(false)
+        .modal(true)
+        .transient_for(parent)
+        .build();
+
+    let vbox = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    vbox.set_margin_top(24);
+    vbox.set_margin_bottom(20);
+    vbox.set_margin_start(24);
+    vbox.set_margin_end(24);
+    vbox.set_halign(gtk::Align::Center);
+
+    if let Ok(texture) = gtk::gdk::Texture::from_bytes(&glib::Bytes::from_static(APP_ICON_BYTES)) {
+        let icon = gtk::Image::from_paintable(Some(&texture));
+        icon.set_pixel_size(64);
+        icon.set_halign(gtk::Align::Center);
+        vbox.append(&icon);
+    }
+
+    let title_lbl = gtk::Label::new(None);
+    title_lbl.set_markup("<b>AmneziaWG GUI</b>");
+    title_lbl.set_halign(gtk::Align::Center);
+    vbox.append(&title_lbl);
+
+    let version_lbl = gtk::Label::new(Some(&format!("Version {}", env!("CARGO_PKG_VERSION"))));
+    version_lbl.set_halign(gtk::Align::Center);
+    vbox.append(&version_lbl);
+
+    let github_link = gtk::LinkButton::new(GITHUB_URL);
+    github_link.set_halign(gtk::Align::Center);
+    vbox.append(&github_link);
+
+    let close_btn = gtk::Button::with_label("Close");
+    close_btn.set_halign(gtk::Align::Center);
+    close_btn.set_margin_top(8);
+    vbox.append(&close_btn);
+
+    let dialog_weak = dialog.downgrade();
+    close_btn.connect_clicked(move |_| {
+        if let Some(d) = dialog_weak.upgrade() {
+            d.close();
+        }
+    });
+
+    dialog.set_child(Some(&vbox));
+    dialog.present();
+}
+
 fn toggle_tunnel(state: Rc<AppState>) {
     if state.is_busy.get() {
         return;
@@ -566,18 +595,18 @@ fn toggle_tunnel(state: Rc<AppState>) {
         let res = run_blocking(move || {
             if active {
                 Command::new("pkexec")
-                .args(["awg-quick", "down", &conf_path_str])
-                .status()
+                    .args(["awg-quick", "down", &conf_path_str])
+                    .status()
             } else {
                 Command::new("pkexec")
-                .args([
-                    "sh",
-                    "-c",
-                    "WG_QUICK_USERSPACE_IMPLEMENTATION=amneziawg-go exec awg-quick up \"$1\"",
-                    "sh",
-                    &conf_path_str,
-                ])
-                .status()
+                    .args([
+                        "sh",
+                        "-c",
+                        "WG_QUICK_USERSPACE_IMPLEMENTATION=amneziawg-go exec awg-quick up \"$1\"",
+                        "sh",
+                        &conf_path_str,
+                    ])
+                    .status()
             }
         })
         .await;
@@ -611,8 +640,8 @@ fn update_stats_manual(state: Rc<AppState>) {
         let name_cmd = name.clone();
         let res = run_blocking(move || {
             Command::new("pkexec")
-            .args(["awg", "show", &name_cmd, "dump"])
-            .output()
+                .args(["awg", "show", &name_cmd, "dump"])
+                .output()
         })
         .await;
 
@@ -641,12 +670,12 @@ fn update_stats_manual(state: Rc<AppState>) {
                         let tx = peer[6].parse::<u64>().unwrap_or(0);
 
                         state
-                        .lbl_latest_handshake
-                        .set_text(&format_handshake(handshake));
+                            .lbl_latest_handshake
+                            .set_text(&format_handshake(handshake));
                         state.lbl_transfer.set_text(&format!(
                             "{} received, {} sent",
                             format_bytes(rx),
-                                format_bytes(tx)
+                            format_bytes(tx)
                         ));
                     }
                 }
@@ -681,10 +710,10 @@ fn del_tunnel(state: Rc<AppState>) {
     };
 
     let alert = gtk::AlertDialog::builder()
-    .message("Delete Tunnel")
-    .detail(format!("Are you sure you want to delete tunnel '{name}'?"))
-    .modal(true)
-    .build();
+        .message("Delete Tunnel")
+        .detail(format!("Are you sure you want to delete tunnel '{name}'?"))
+        .modal(true)
+        .build();
     alert.set_buttons(&["No", "Yes"]);
     alert.set_default_button(0);
     alert.set_cancel_button(0);
@@ -700,8 +729,8 @@ fn del_tunnel(state: Rc<AppState>) {
             let conf_path_str = conf_path.to_string_lossy().into_owned();
             let _ = run_blocking(move || {
                 Command::new("pkexec")
-                .args(["awg-quick", "down", &conf_path_str])
-                .status()
+                    .args(["awg-quick", "down", &conf_path_str])
+                    .status()
             })
             .await;
             set_actions_busy(&state, false);
@@ -735,18 +764,13 @@ fn build_ui(app: &gtk::Application) {
         eprintln!("Could not create config directory: {e}");
     }
 
-    let icon_path = find_icon_path();
     let window = gtk::ApplicationWindow::builder()
-    .application(app)
-    .title("AmneziaWG GUI for Linux")
-    .default_width(700)
-    .default_height(550)
-    .build();
-    window.set_icon_name(Some(if icon_path.is_some() {
-        "amneziawg-gui"
-    } else {
-        "network-vpn"
-    }));
+        .application(app)
+        .title("AmneziaWG GUI for Linux")
+        .default_width(700)
+        .default_height(550)
+        .build();
+    window.set_icon_name(Some("amneziawg-gui"));
 
     let main_box = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     main_box.set_margin_top(12);
@@ -857,32 +881,43 @@ fn build_ui(app: &gtk::Application) {
     peer_group.set_child(Some(&peer_grid));
     right_box.append(&peer_group);
 
+    // Распорка + кнопка About в правом нижнем углу
+    let spacer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    spacer.set_vexpand(true);
+    right_box.append(&spacer);
+
+    let bottom_box = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    bottom_box.set_halign(gtk::Align::End);
+    let about_btn = gtk::Button::with_label("About");
+    bottom_box.append(&about_btn);
+    right_box.append(&bottom_box);
+
     main_box.append(&right_box);
     window.set_child(Some(&main_box));
 
     let state = Rc::new(AppState {
         window: window.clone(),
-                        config_dir,
-                        current_conf: RefCell::new(None),
-                        is_busy: Cell::new(false),
-                        tunnel_list: tunnel_list.clone(),
-                        import_btn: import_btn.clone(),
-                        edit_btn: edit_btn.clone(),
-                        del_btn: del_btn.clone(),
-                        interface_group,
-                        lbl_status,
-                        lbl_pubkey,
-                        lbl_listen_port,
-                        lbl_address,
-                        lbl_dns,
-                        btn_toggle: btn_toggle.clone(),
-                        btn_update_stats: btn_update_stats.clone(),
-                        lbl_peer_pubkey,
-                        lbl_allowed_ips,
-                        lbl_endpoint,
-                        lbl_keepalive,
-                        lbl_latest_handshake,
-                        lbl_transfer,
+        config_dir,
+        current_conf: RefCell::new(None),
+        is_busy: Cell::new(false),
+        tunnel_list: tunnel_list.clone(),
+        import_btn: import_btn.clone(),
+        edit_btn: edit_btn.clone(),
+        del_btn: del_btn.clone(),
+        interface_group,
+        lbl_status,
+        lbl_pubkey,
+        lbl_listen_port,
+        lbl_address,
+        lbl_dns,
+        btn_toggle: btn_toggle.clone(),
+        btn_update_stats: btn_update_stats.clone(),
+        lbl_peer_pubkey,
+        lbl_allowed_ips,
+        lbl_endpoint,
+        lbl_keepalive,
+        lbl_latest_handshake,
+        lbl_transfer,
     });
 
     {
@@ -911,6 +946,10 @@ fn build_ui(app: &gtk::Application) {
         let st = state.clone();
         btn_update_stats.connect_clicked(move |_| update_stats_manual(st.clone()));
     }
+    {
+        let win = window.clone();
+        about_btn.connect_clicked(move |_| open_about_dialog(&win));
+    }
 
     refresh_tunnels(&state);
 
@@ -918,12 +957,7 @@ fn build_ui(app: &gtk::Application) {
     let hold_guard = Rc::new(RefCell::new(Some(app.hold())));
     let (tray_tx, tray_rx) = async_channel::unbounded::<TrayCommand>();
 
-    let tray_icons = icon_path
-    .as_deref()
-    .and_then(load_tray_icon)
-    .into_iter()
-    .collect();
-
+    let tray_icons = load_embedded_tray_icon().into_iter().collect();
     let tray = AmneziaTray {
         tx: tray_tx,
         icons: tray_icons,
@@ -970,26 +1004,20 @@ fn build_ui(app: &gtk::Application) {
     {
         let hold_clone = hold_guard.clone();
         let tray_clone = tray_handle.clone();
-        let notif_icon = icon_path
-        .as_ref()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "network-vpn".to_string());
 
         window.connect_close_request(move |win| {
             if tray_clone.borrow().is_some() {
                 win.set_visible(false);
-                let icon = notif_icon.clone();
                 std::thread::spawn(move || {
                     let _ = Notification::new()
-                    .summary("AmneziaWG")
-                    .body("Application running in background")
-                    .icon(&icon)
-                    .timeout(Timeout::Milliseconds(2000))
-                    .show();
+                        .summary("AmneziaWG")
+                        .body("Application running in background")
+                        .icon("amneziawg-gui")
+                        .timeout(Timeout::Milliseconds(2000))
+                        .show();
                 });
                 glib::Propagation::Stop
             } else {
-                // Если трей недоступен (например, нет StatusNotifierHost), закрываем приложение корректно
                 hold_clone.borrow_mut().take();
                 glib::Propagation::Proceed
             }
@@ -1001,8 +1029,8 @@ fn build_ui(app: &gtk::Application) {
 
 fn main() -> glib::ExitCode {
     let app = gtk::Application::builder()
-    .application_id("org.amneziawg.gui")
-    .build();
+        .application_id("org.amneziawg.gui")
+        .build();
     app.connect_activate(build_ui);
     app.run()
 }
