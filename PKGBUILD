@@ -37,6 +37,6 @@ package() {
     cd "$srcdir/${_reponame}-${pkgver}"
     install -Dm755 "target/release/${pkgname}" "$pkgdir/usr/bin/${pkgname}"
     install -Dm644 "packaging/${pkgname}.desktop" "$pkgdir/usr/share/applications/${pkgname}.desktop"
-    install -Dm644 "src/assets/ameziawg-gui.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/${pkgname}.png"
+    install -Dm644 "src/assets/amneziawg-gui.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/${pkgname}.png"
     install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
 }
