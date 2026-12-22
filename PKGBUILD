@@ -1,7 +1,7 @@
 # Maintainer: sokoltv <sokol.tv@icloud.com>
 pkgname=amneziawg-gui
 _reponame=amneziawg-rust-gui
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="GTK4 GUI client for AmneziaWG on Linux"
 arch=('x86_64' 'aarch64')
@@ -38,6 +38,6 @@ package() {
     install -Dm755 "target/release/${pkgname}" "$pkgdir/usr/bin/${pkgname}"
     install -Dm644 "packaging/${pkgname}.desktop" "$pkgdir/usr/share/applications/${pkgname}.desktop"
     # Проверьте реальный размер PNG командой `file` (например 128x128, 256x256 или 512x512):
-    install -Dm644 "src/assests/ameziawg-gui.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/${pkgname}.png"
+    install -Dm644 "src/assets/ameziawg-gui.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/${pkgname}.png"
     install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
 }

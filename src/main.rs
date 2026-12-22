@@ -15,7 +15,7 @@ use notify_rust::{Notification, Timeout};
 
 const GITHUB_URL: &str = "https://github.com/sokoltv/amneziawg-rust-gui";
 // Путь относительно src/main.rs. Если переименуете папку/файл, обновите строку ниже:
-const APP_ICON_BYTES: &[u8] = include_bytes!("assets/ameziawg-gui.png");
+const APP_ICON_BYTES: &[u8] = include_bytes!("assets/amneziawg-gui.png");
 
 #[derive(Clone, Copy, Debug)]
 enum TrayCommand {
