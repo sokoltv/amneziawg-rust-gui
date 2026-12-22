@@ -1,7 +1,7 @@
 # Maintainer: sokoltv <sokol.tv@icloud.com>
 pkgname=amneziawg-gui
 _reponame=amneziawg-rust-gui
-pkgver=0.1.3
+pkgver=0.1.4
 pkgrel=1
 pkgdesc="GTK4 GUI client for AmneziaWG on Linux"
 arch=('x86_64' 'aarch64')
