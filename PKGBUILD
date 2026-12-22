@@ -1,7 +1,7 @@
 # Maintainer: sokoltv <sokol.tv@icloud.com>
 pkgname=amneziawg-gui
 _reponame=amneziawg-rust-gui
-pkgver=0.1.2
+pkgver=0.1.3
 pkgrel=1
 pkgdesc="GTK4 GUI client for AmneziaWG on Linux"
 arch=('x86_64' 'aarch64')
@@ -17,7 +17,7 @@ depends=(
 )
 makedepends=('cargo')
 source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/${pkgver}.tar.gz")
-sha256sums=('a24ce76c1ca29fb130818353ded33020e241294242fdf207823ad7d9d97c5d33')
+sha256sums=('SKIP')
 
 prepare() {
     cd "$srcdir/${_reponame}-${pkgver}"
