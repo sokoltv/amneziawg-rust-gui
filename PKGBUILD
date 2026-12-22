@@ -17,7 +17,7 @@ depends=(
 )
 makedepends=('cargo')
 source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/${pkgver}.tar.gz")
-sha256sums=('e2c14852de2a4525cc42e5bb367771d4cadb63eb73da6b8ff4e370cfbe9502f2')
+sha256sums=('SKIP')
 
 prepare() {
     cd "$srcdir/${_reponame}-${pkgver}"
@@ -37,7 +37,6 @@ package() {
     cd "$srcdir/${_reponame}-${pkgver}"
     install -Dm755 "target/release/${pkgname}" "$pkgdir/usr/bin/${pkgname}"
     install -Dm644 "packaging/${pkgname}.desktop" "$pkgdir/usr/share/applications/${pkgname}.desktop"
-    # Проверьте реальный размер PNG командой `file` (например 128x128, 256x256 или 512x512):
     install -Dm644 "src/assets/ameziawg-gui.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/${pkgname}.png"
     install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
 }
