@@ -17,7 +17,7 @@ depends=(
 )
 makedepends=('cargo')
 source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/${pkgver}.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('a24ce76c1ca29fb130818353ded33020e241294242fdf207823ad7d9d97c5d33')
 
 prepare() {
     cd "$srcdir/${_reponame}-${pkgver}"
